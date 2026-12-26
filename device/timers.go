@@ -122,7 +122,9 @@ func expiredSendKeepalive(peer *Peer, d time.Duration) {
 
 func expiredNewHandshake(peer *Peer, d time.Duration) {
 	peer.device.log.Verbosef("%s - Retrying handshake because we stopped hearing back after %d seconds", peer, int(d.Seconds()))
-	peer.device.statusCB(StatusHandshakeFailure)
+	// Not a failure yet as this is the routine new handshake after sending without hearing back,
+	// and it usually completes at once. If it goes unanswered, expiredRetransmitHandshake
+	// reports the failure.
 	/* We clear the endpoint address src address, in case this is the cause of trouble. */
 	peer.markEndpointSrcForClearing()
 	peer.SendHandshakeInitiation(false)

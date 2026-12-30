@@ -222,9 +222,7 @@ func main() {
 		return
 	}
 
-	device := device.NewDevice(tdev, conn.NewDefaultBind(), logger, func(code device.StatusCode) {
-		// callback for tunnel status codes
-	})
+	device := device.NewDevice(tdev, conn.NewDefaultBind(), logger, nil)
 
 	logger.Verbosef("Device started")
 

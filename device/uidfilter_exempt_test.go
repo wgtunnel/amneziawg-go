@@ -23,13 +23,13 @@ func TestNetstackDeviceIsUIDFilterExempt(t *testing.T) {
 		t.Fatal(err)
 	}
 	binds := bindtest.NewChannelBinds()
-	dev := NewDevice(tunDev, binds[0], NewLogger(LogLevelError, ""), func(StatusCode) {})
+	dev := NewDevice(tunDev, binds[0], NewLogger(LogLevelError, ""), nil)
 	defer dev.Close()
 	if !dev.tun.uidExempt {
 		t.Error("device on a netstack tun is not uid filter exempt")
 	}
 
-	plain := NewDevice(tuntest.NewChannelTUN().TUN(), binds[1], NewLogger(LogLevelError, ""), func(StatusCode) {})
+	plain := NewDevice(tuntest.NewChannelTUN().TUN(), binds[1], NewLogger(LogLevelError, ""), nil)
 	defer plain.Close()
 	if plain.tun.uidExempt {
 		t.Error("device on a plain tun is uid filter exempt")

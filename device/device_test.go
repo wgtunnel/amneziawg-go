@@ -170,6 +170,16 @@ func genTestPair(
 	realSocket bool,
 	extraCfg ...string,
 ) (pair testPair) {
+	return genTestPairWithStatus(tb, realSocket, [2]StatusCallback{}, extraCfg...)
+}
+
+// genTestPairWithStatus creates a testPair whose devices report peer health to statusCBs.
+func genTestPairWithStatus(
+	tb testing.TB,
+	realSocket bool,
+	statusCBs [2]StatusCallback,
+	extraCfg ...string,
+) (pair testPair) {
 	var cfg, endpointCfg [2]string
 	cfg, endpointCfg = genConfigs(tb, extraCfg...)
 
@@ -188,7 +198,7 @@ func genTestPair(
 		if _, ok := tb.(*testing.B); ok && !testing.Verbose() {
 			level = LogLevelError
 		}
-		p.dev = NewDevice(p.tun.TUN(), binds[i], NewLogger(level, fmt.Sprintf("dev%d: ", i)), func(StatusCode) {})
+		p.dev = NewDevice(p.tun.TUN(), binds[i], NewLogger(level, fmt.Sprintf("dev%d: ", i)), statusCBs[i])
 		if err := p.dev.IpcSet(cfg[i]); err != nil {
 			tb.Errorf("failed to configure device %d: %v", i, err)
 			p.dev.Close()

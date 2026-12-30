@@ -353,6 +353,8 @@ func (device *Device) RoutineHandshake(id int) {
 					device.log.Verbosef(
 						"Could not decrypt invalid cookie response",
 					)
+				} else {
+					peer.healthState.busy.Store(true)
 				}
 			}
 
@@ -447,6 +449,11 @@ func (device *Device) RoutineHandshake(id int) {
 			peer := device.ConsumeMessageResponse(&msg)
 			if peer == nil {
 				device.log.Verbosef("Received invalid response message from %s", elem.endpoint.DstToString())
+				// A response to one of our initiations that failed authentication points at a
+				// wrong server key or preshared key, not a lost packet
+				if lookup := device.indexTable.Lookup(msg.Receiver); lookup.peer != nil && lookup.handshake != nil {
+					lookup.peer.healthState.rejected.Store(true)
+				}
 				goto skip
 			}
 
@@ -454,7 +461,7 @@ func (device *Device) RoutineHandshake(id int) {
 			peer.SetEndpointFromPacket(elem.endpoint)
 
 			device.log.Verbosef("%v - Received handshake response", peer)
-			device.statusCB(StatusHealthy)
+			peer.healthReceived()
 			peer.rxBytes.Add(uint64(len(elem.packet)))
 
 			// update timers
@@ -523,12 +530,12 @@ func (peer *Peer) RoutineSequentialReceiver(maxBatchSize int) {
 
 			if len(elem.packet) == 0 || elem.packet[0] == 0 {
 				device.log.Verbosef("%v - Receiving keepalive packet", peer)
-				device.statusCB(StatusHealthy)
+				peer.healthReceived()
 				continue
 			}
 			dataPacketReceived = true
 			// An authenticated data packet proves the path works, don't wait for a keepalive
-			device.statusCB(StatusHealthy)
+			peer.healthReceived()
 
 			switch elem.packet[0] >> 4 {
 			case 4:

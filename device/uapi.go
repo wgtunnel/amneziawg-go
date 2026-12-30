@@ -209,6 +209,12 @@ func (device *Device) IpcGetOperation(w io.Writer) error {
 			sendf("last_handshake_time_nsec=%d", nano)
 			sendf("tx_bytes=%d", peer.txBytes.Load())
 			sendf("rx_bytes=%d", peer.rxBytes.Load())
+			if code, reason, ok := peer.health(); ok {
+				sendf("health=%s", code)
+				if code != StatusHealthy {
+					sendf("health_reason=%s", reason)
+				}
+			}
 
 			if keepalive := peer.persistentKeepaliveInterval.Load(); !keepalive.IsZero() {
 				sendf("persistent_keepalive_interval=%s", keepalive.ToString())

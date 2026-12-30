@@ -39,7 +39,7 @@ func randDevice(t *testing.T) *Device {
 	}
 	tun := tuntest.NewChannelTUN()
 	logger := NewLogger(LogLevelError, "")
-	device := NewDevice(tun.TUN(), conn.NewDefaultBind(), logger, func(StatusCode) {})
+	device := NewDevice(tun.TUN(), conn.NewDefaultBind(), logger, nil)
 	device.SetPrivateKey(sk)
 	return device
 }

@@ -20,7 +20,7 @@ type DialerOptions struct {
 	Dns      []netip.Addr
 }
 
-func NewStreamDialer(opts DialerOptions, statusCB func(device.StatusCode)) (*StreamDialer, error) {
+func NewStreamDialer(opts DialerOptions, statusCB device.StatusCallback) (*StreamDialer, error) {
 	var localAddresses []netip.Addr
 	for _, prefix := range opts.Prefixes {
 		localAddresses = append(localAddresses, prefix.Addr())

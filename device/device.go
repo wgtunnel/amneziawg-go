@@ -19,7 +19,7 @@ import (
 )
 
 type Device struct {
-	statusCB func(StatusCode)
+	statusCB StatusCallback
 	state    struct {
 		// state holds the device's state. It is accessed atomically.
 		// Use the device.deviceState method to read it.
@@ -329,7 +329,7 @@ func (device *Device) SetPrivateKey(sk NoisePrivateKey) error {
 	return nil
 }
 
-func NewDevice(tunDevice tun.Device, bind conn.Bind, logger *Logger, statusCB func(code StatusCode)) *Device {
+func NewDevice(tunDevice tun.Device, bind conn.Bind, logger *Logger, statusCB StatusCallback) *Device {
 	var rang UintRange
 
 	device := new(Device)

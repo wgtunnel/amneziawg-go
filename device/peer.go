@@ -58,6 +58,7 @@ type Peer struct {
 	trieEntries                 list.List
 	persistentKeepaliveInterval AtomicUintRange
 	udpWindow                   atomic.Uint32
+	healthState                 peerHealth
 }
 
 func (device *Device) NewPeer(pk NoisePublicKey) (*Peer, error) {
@@ -81,6 +82,7 @@ func (device *Device) NewPeer(pk NoisePublicKey) (*Peer, error) {
 	peer := new(Peer)
 
 	peer.udpWindow.Store(DefaultUdpWindow)
+	peer.healthState.reset()
 
 	peer.cookieGenerator.Init(pk)
 	peer.device = device

@@ -82,7 +82,7 @@ func expiredRetransmitHandshake(peer *Peer, d time.Duration) {
 
 	if peer.timers.handshakeAttempts.Load() > maxAttempts {
 		peer.device.log.Verbosef("%s - Handshake did not complete after %d attempts, giving up", peer, maxAttempts+2)
-		peer.device.statusCB(StatusHandshakeFailure)
+		peer.healthRetryTick()
 		if peer.timersActive() {
 			peer.timers.sendKeepalive.Del()
 		}
@@ -101,7 +101,7 @@ func expiredRetransmitHandshake(peer *Peer, d time.Duration) {
 	} else {
 		peer.timers.handshakeAttempts.Add(1)
 		peer.device.log.Verbosef("%s - Handshake did not complete after %d seconds, retrying (try %d)", peer, int(d.Seconds()), peer.timers.handshakeAttempts.Load()+1)
-		peer.device.statusCB(StatusHandshakeFailure)
+		peer.healthRetryTick()
 
 		/* We clear the endpoint address src address, in case this is the cause of trouble. */
 		peer.markEndpointSrcForClearing()
@@ -189,6 +189,7 @@ func (peer *Peer) timersHandshakeComplete() {
 	peer.timers.maxHandshakeAttempts.Store(peer.device.maxHandshakeAttemps())
 	peer.timers.sentLastMinuteHandshake.Store(false)
 	peer.lastHandshakeNano.Store(time.Now().UnixNano())
+	peer.healthHandshakeComplete()
 }
 
 /* Should be called after an ephemeral key is created, which is before sending a handshake response or after receiving a handshake response. */

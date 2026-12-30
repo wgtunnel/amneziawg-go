@@ -127,6 +127,10 @@ func (peer *Peer) SendHandshakeInitiation(isRetry bool) error {
 	peer.handshake.lastSentHandshake = time.Now()
 	peer.handshake.mutex.Unlock()
 
+	if !isRetry {
+		peer.healthSeriesStarted()
+	}
+
 	peer.device.log.Verbosef("%v - Sending handshake initiation", peer)
 
 	msg, err := peer.device.CreateMessageInitiation(peer)
@@ -178,8 +182,9 @@ func (peer *Peer) SendHandshakeInitiation(isRetry bool) error {
 	err = peer.SendBuffers(sendBuffer)
 	if err != nil {
 		peer.device.log.Errorf("%v - Failed to send handshake initiation: %v", peer, err)
-		peer.device.statusCB(StatusHandshakeFailure)
 	}
+	// Reported at the next retry tick, which keeps failures to one report per attempt
+	peer.healthSendResult(err)
 	peer.timersHandshakeInitiated()
 
 	return err
@@ -236,8 +241,8 @@ func (peer *Peer) SendHandshakeResponse() error {
 	err = peer.SendBuffers([][]byte{buf})
 	if err != nil {
 		peer.device.log.Errorf("%v - Failed to send handshake response: %v", peer, err)
-		peer.device.statusCB(StatusHandshakeFailure)
 	}
+	peer.healthSendResult(err)
 	return err
 }
 
@@ -394,6 +399,7 @@ func (device *Device) RoutineReadFromTUN() {
 
 		for peer, elemsForPeer := range elemsByPeer {
 			if peer.isRunning.Load() {
+				peer.healthDataQueued()
 				peer.StagePackets(elemsForPeer)
 				peer.SendStagedPackets()
 			} else {
